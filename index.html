@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Python Tool Runner</title>
+  <style>
+    body { font-family: sans-serif; padding: 20px; }
+    input, button, textarea { margin: 5px 0; width: 100%; }
+    pre { background: #eee; padding: 10px; }
+  </style>
+</head>
+<body>
+
+<h2>Python Tool Search</h2>
+
+<input id="search" placeholder="Search tools..." oninput="updateList()">
+
+<select id="toolList" size="4" onchange="selectTool()"></select>
+
+<textarea id="inputBox" placeholder="Input value"></textarea>
+
+<button onclick="runTool()">Run</button>
+
+<pre id="output">Loading Python...</pre>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.25.1/full/pyodide.js"></script>
+<script>
+let pyodide;
+let currentTool = null;
+
+const tools = {
+  "Double Number": `
+def run(x):
+    return x * 2
+`,
+  "Square Number": `
+def run(x):
+    return x ** 2
+`
+};
+
+async function init() {
+  pyodide = await loadPyodide();
+  document.getElementById("output").textContent = "Ready.";
+  updateList();
+}
+init();
+
+function updateList() {
+  const q = document.getElementById("search").value.toLowerCase();
+  const list = document.getElementById("toolList");
+  list.innerHTML = "";
+  for (const name in tools) {
+    if (name.toLowerCase().includes(q)) {
+      const opt = document.createElement("option");
+      opt.textContent = name;
+      list.appendChild(opt);
+    }
+  }
+}
+
+function selectTool() {
+  currentTool = document.getElementById("toolList").value;
+}
+
+async function runTool() {
+  if (!currentTool) return;
+  const input = document.getElementById("inputBox").value;
+  const code = tools[currentTool] + `\nprint(run(${input}))`;
+  try {
+    const result = await pyodide.runPythonAsync(code);
+    document.getElementById("output").textContent = result;
+  } catch (e) {
+    document.getElementById("output").textContent = e;
+  }
+}
+</script>
+
+</body>
+</html>
